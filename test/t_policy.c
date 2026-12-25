@@ -50,9 +50,9 @@ test_parse(const char *path)
 	struct rp_err e;
 
 	CHECK_INT(rp_policy_load(path, &pol, &e), 0);
-	CHECK_INT(pol.permitted.n, 37);
+	CHECK_INT(pol.permitted.n, 38);
 	CHECK_INT(pol.prohibited.n, 9);
-	CHECK_INT(pol.nexc, 9);
+	CHECK_INT(pol.nexc, 8);
 	CHECK_INT(pol.nnotice, 5);
 	CHECK_INT(pol.nrepo, 3);
 	CHECK_INT(rp_policy_repo_kind(&pol, "core"), RP_REPO_BINARY);
@@ -179,6 +179,8 @@ test_verdicts(void)
 	    RP_RANK_PERMITTED);
 	CHECK_INT(rank("dbus", RP_SCOPE_SHIPPED, NULL, "AFL-2.1"),
 	    RP_RANK_PERMITTED);
+	CHECK_INT(rank("python", RP_SCOPE_SHIPPED, NULL, "PSF-2.0"),
+	    RP_RANK_PERMITTED);
 	/* the exception makes the atom a different atom */
 	CHECK_INT(rank("a", RP_SCOPE_SHIPPED, NULL, "Apache-2.0 WITH LLVM-exception"),
 	    RP_RANK_PERMITTED);
@@ -195,11 +197,9 @@ test_verdicts(void)
 	    "GPL-2.0-only WITH Linux-syscall-note"), RP_RANK_EXCEPTED);
 	CHECK_INT(rank("linux-api-headers", RP_SCOPE_SHIPPED, NULL, "GPL-2.0-only"),
 	    RP_RANK_COPYLEFT);
-	CHECK_INT(rank("python", RP_SCOPE_SHIPPED, NULL, "PSF-2.0"),
-	    RP_RANK_UNKNOWN);
-	CHECK_INT(rank("python", RP_SCOPE_BUILD, NULL, "PSF-2.0"), RP_RANK_EXCEPTED);
-	CHECK_INT(rank("python", RP_SCOPE_TEST, NULL, "PSF-2.0"), RP_RANK_EXCEPTED);
 	CHECK_INT(rank("perl", RP_SCOPE_BUILD, NULL,
+	    "Artistic-1.0-Perl OR GPL-1.0-or-later"), RP_RANK_EXCEPTED);
+	CHECK_INT(rank("perl", RP_SCOPE_TEST, NULL,
 	    "Artistic-1.0-Perl OR GPL-1.0-or-later"), RP_RANK_EXCEPTED);
 	CHECK_INT(rank("perl", RP_SCOPE_SHIPPED, NULL,
 	    "Artistic-1.0-Perl OR GPL-1.0-or-later"), RP_RANK_UNKNOWN);
@@ -269,8 +269,15 @@ test_acceptance(void)
 	rp_sl_free(&lines);
 	rp_sl_init(&lines);
 	rp_sl_add(&lines, "PSF-2.0");
-	/* a build tool in core: accepted in the build-time context */
 	CHECK_INT(rp_policy_check_licenses(&pol, "python", &lines, NULL, 1, 0, &v,
+	    &scope, &e), 0);
+	CHECK_INT(scope, RP_SCOPE_SHIPPED);
+	rp_verdict_free(&v);
+	rp_sl_free(&lines);
+	rp_sl_init(&lines);
+	rp_sl_add(&lines, "Artistic-1.0-Perl OR GPL-1.0-or-later");
+	/* a build tool in core: accepted in the build-time context */
+	CHECK_INT(rp_policy_check_licenses(&pol, "perl", &lines, NULL, 1, 0, &v,
 	    &scope, &e), 0);
 	CHECK_INT(scope, RP_SCOPE_BUILD);
 	rp_verdict_free(&v);

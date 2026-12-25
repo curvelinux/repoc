@@ -236,29 +236,29 @@ test_scope(void)
 
 	/* a build tool in core: fine as makedepends, refused as depends */
 	reset();
-	pkg("core", "a", "MIT", "", "python", "", "");
-	pkg("core", "python", "PSF-2.0", "glibc", "", "", "");
+	pkg("core", "a", "MIT", "", "perl", "", "");
+	pkg("core", "perl", "Artistic-1.0-Perl OR GPL-1.0-or-later", "glibc", "", "", "");
 	pkg("core", "glibc", "MIT", "", "", "", "");
 	CHECK_INT(check(NULL, &rep), 0);
 	rp_sl_free(&rep);
 	reset();
-	pkg("core", "a", "MIT", "python", "", "", "");
-	pkg("core", "python", "PSF-2.0", "", "", "", "");
+	pkg("core", "a", "MIT", "perl", "", "", "");
+	pkg("core", "perl", "Artistic-1.0-Perl OR GPL-1.0-or-later", "", "", "", "");
 	CHECK_INT(check(NULL, &rep), 1);
-	CHECK(mentions(&rep, "python is unknown in a shipped context"));
+	CHECK(mentions(&rep, "perl is unknown in a shipped context"));
 	rp_sl_free(&rep);
 	/* the build tool's own runtime dependencies are build-time too */
 	reset();
-	pkg("core", "a", "MIT", "", "python", "", "");
-	pkg("core", "python", "PSF-2.0", "perl", "", "", "");
+	pkg("core", "a", "MIT", "", "tool", "", "");
+	pkg("core", "tool", "MIT", "perl", "", "", "");
 	pkg("core", "perl", "Artistic-1.0-Perl OR GPL-1.0-or-later", "", "", "", "");
 	CHECK_INT(check(NULL, &rep), 0);
 	rp_sl_free(&rep);
 	/* reached both ways: walked again for the runtime edge */
 	reset();
-	pkg("core", "a", "MIT", "b", "python", "", "");
-	pkg("core", "b", "MIT", "python", "", "", "");
-	pkg("core", "python", "PSF-2.0", "", "", "", "");
+	pkg("core", "a", "MIT", "b", "perl", "", "");
+	pkg("core", "b", "MIT", "perl", "", "", "");
+	pkg("core", "perl", "Artistic-1.0-Perl OR GPL-1.0-or-later", "", "", "", "");
 	CHECK_INT(check(NULL, &rep), 1);
 	rp_sl_free(&rep);
 	/* the start package itself: a copyleft package in core fails */
@@ -277,22 +277,23 @@ test_scope(void)
 		rp_sl_free(&rep);
 		rp_sl_free(&st);
 	}
-	/* permissive build tool (meson) reached only via makedepends -> python OK */
+	/* PSF-2.0 (python) is permitted in shipped context (meson -> python OK) */
 	reset();
 	pkg("core", "plugd", "ISC", "", "meson ninja", "", "");
+	pkg("core", "app", "MIT", "meson", "", "", "");
 	pkg("core", "meson", "Apache-2.0", "python ninja", "", "", "");
 	pkg("core", "samurai", "ISC", "", "", "ninja", "");
 	pkg("core", "python", "PSF-2.0", "", "", "", "");
 	CHECK_INT(check(NULL, &rep), 0);
 	rp_sl_free(&rep);
-	/* permissive build tool reached via shipped runtime depends -> python FAIL */
+	/* permissive build tool reached via shipped runtime depends -> perl FAIL */
 	reset();
-	pkg("core", "plugd", "ISC", "", "meson", "", "");
-	pkg("core", "app", "MIT", "meson", "", "", "");
-	pkg("core", "meson", "Apache-2.0", "python", "", "", "");
-	pkg("core", "python", "PSF-2.0", "", "", "", "");
+	pkg("core", "plugd", "ISC", "", "tool", "", "");
+	pkg("core", "app", "MIT", "tool", "", "", "");
+	pkg("core", "tool", "Apache-2.0", "perl", "", "", "");
+	pkg("core", "perl", "Artistic-1.0-Perl OR GPL-1.0-or-later", "", "", "", "");
 	CHECK_INT(check(NULL, &rep), 1);
-	CHECK(mentions(&rep, "python is unknown in a shipped context"));
+	CHECK(mentions(&rep, "perl is unknown in a shipped context"));
 	rp_sl_free(&rep);
 	/* a kernel with its exception is fine */
 	reset();
